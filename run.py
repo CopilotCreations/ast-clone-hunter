@@ -25,7 +25,14 @@ from src.similarity import cluster_clones, find_similar_pairs
 
 
 def parse_args(args: Optional[List[str]] = None) -> argparse.Namespace:
-    """Parse command line arguments."""
+    """Parse command line arguments.
+
+    Args:
+        args: List of command line arguments to parse. If None, uses sys.argv.
+
+    Returns:
+        Parsed arguments as a Namespace object containing all CLI options.
+    """
     parser = argparse.ArgumentParser(
         prog="semantic_clones",
         description="Detect semantically similar code in Python repositories",
@@ -100,7 +107,17 @@ Examples:
 
 
 def validate_args(args: argparse.Namespace) -> bool:
-    """Validate command line arguments."""
+    """Validate command line arguments.
+
+    Checks that the provided path exists, similarity threshold is in valid
+    range (0.0-1.0), and minimum lines is at least 1.
+
+    Args:
+        args: Parsed command line arguments to validate.
+
+    Returns:
+        True if all arguments are valid, False otherwise.
+    """
     if not Path(args.path).exists():
         print(f"Error: Path does not exist: {args.path}", file=sys.stderr)
         return False
@@ -117,14 +134,17 @@ def validate_args(args: argparse.Namespace) -> bool:
 
 
 def main(args: Optional[List[str]] = None) -> int:
-    """
-    Main entry point for the semantic clone detector.
-    
+    """Main entry point for the semantic clone detector.
+
+    Orchestrates the full clone detection pipeline: parses the repository,
+    normalizes functions, finds similar pairs, clusters clones, and
+    generates a report.
+
     Args:
-        args: Command line arguments (uses sys.argv if None)
-        
+        args: Command line arguments. If None, uses sys.argv.
+
     Returns:
-        Exit code (0 for success, 1 for error)
+        Exit code: 0 for success, 1 for validation error.
     """
     parsed_args = parse_args(args)
     

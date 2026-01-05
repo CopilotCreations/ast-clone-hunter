@@ -62,34 +62,63 @@ class ASTNormalizer(ast.NodeTransformer):
     """
     
     def __init__(self):
+        """Initialize the AST normalizer with empty state."""
         self.var_counter = 0
         self.param_counter = 0
         self.var_mapping: Dict[str, str] = {}
         self.param_mapping: Dict[str, str] = {}
         
-    def reset(self):
-        """Reset the normalizer state for a new function."""
+    def reset(self) -> None:
+        """Reset the normalizer state for a new function.
+        
+        Clears all variable and parameter mappings and resets counters to zero.
+        Call this before normalizing a new function to ensure fresh state.
+        """
         self.var_counter = 0
         self.param_counter = 0
         self.var_mapping = {}
         self.param_mapping = {}
     
     def _get_var_placeholder(self, name: str) -> str:
-        """Get or create a placeholder for a variable name."""
+        """Get or create a placeholder for a variable name.
+        
+        Args:
+            name: The original variable name.
+            
+        Returns:
+            A normalized placeholder string (e.g., 'v1', 'v2').
+        """
         if name not in self.var_mapping:
             self.var_counter += 1
             self.var_mapping[name] = f"v{self.var_counter}"
         return self.var_mapping[name]
     
     def _get_param_placeholder(self, name: str) -> str:
-        """Get or create a placeholder for a parameter name."""
+        """Get or create a placeholder for a parameter name.
+        
+        Args:
+            name: The original parameter name.
+            
+        Returns:
+            A normalized placeholder string (e.g., 'p1', 'p2').
+        """
         if name not in self.param_mapping:
             self.param_counter += 1
             self.param_mapping[name] = f"p{self.param_counter}"
         return self.param_mapping[name]
     
     def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.FunctionDef:
-        """Normalize function definition."""
+        """Normalize function definition.
+        
+        Normalizes parameters, strips docstrings, removes decorators, and
+        visits the function body.
+        
+        Args:
+            node: The FunctionDef AST node to normalize.
+            
+        Returns:
+            A normalized FunctionDef with generic name 'FUNC'.
+        """
         # Normalize parameters first
         new_args = self._normalize_arguments(node.args)
         
@@ -113,7 +142,17 @@ class ASTNormalizer(ast.NodeTransformer):
         )
     
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> ast.AsyncFunctionDef:
-        """Normalize async function definition."""
+        """Normalize async function definition.
+        
+        Normalizes parameters, strips docstrings, removes decorators, and
+        visits the function body.
+        
+        Args:
+            node: The AsyncFunctionDef AST node to normalize.
+            
+        Returns:
+            A normalized AsyncFunctionDef with generic name 'ASYNC_FUNC'.
+        """
         new_args = self._normalize_arguments(node.args)
         
         new_body = list(node.body)
@@ -134,7 +173,17 @@ class ASTNormalizer(ast.NodeTransformer):
         )
     
     def _normalize_arguments(self, args: ast.arguments) -> ast.arguments:
-        """Normalize function arguments."""
+        """Normalize function arguments.
+        
+        Replaces all argument names with placeholders and removes annotations
+        and default values.
+        
+        Args:
+            args: The arguments node from a function definition.
+            
+        Returns:
+            A new arguments node with normalized parameter names.
+        """
         def norm_arg(arg: ast.arg) -> ast.arg:
             name = self._get_param_placeholder(arg.arg)
             self.var_mapping[arg.arg] = name  # Also map as variable
@@ -151,7 +200,17 @@ class ASTNormalizer(ast.NodeTransformer):
         )
     
     def visit_Name(self, node: ast.Name) -> ast.Name:
-        """Normalize variable names."""
+        """Normalize variable names.
+        
+        Replaces user-defined variable names with placeholders while preserving
+        built-in names like 'self', 'cls', 'True', 'False', etc.
+        
+        Args:
+            node: The Name AST node to normalize.
+            
+        Returns:
+            A Name node with either the original built-in name or a placeholder.
+        """
         # Keep built-in names
         builtins = {'True', 'False', 'None', 'print', 'len', 'range', 'str', 'int', 
                     'float', 'list', 'dict', 'set', 'tuple', 'bool', 'type', 'isinstance',
@@ -163,7 +222,18 @@ class ASTNormalizer(ast.NodeTransformer):
         return ast.Name(id=new_name, ctx=node.ctx)
     
     def visit_Constant(self, node: ast.Constant) -> ast.Constant:
-        """Normalize literal constants to type-based placeholders."""
+        """Normalize literal constants to type-based placeholders.
+        
+        Replaces actual constant values with type indicators (e.g., 'INT',
+        'STR', 'FLOAT') to allow matching functions with different literal
+        values but same structure.
+        
+        Args:
+            node: The Constant AST node to normalize.
+            
+        Returns:
+            A Constant node with a type-based placeholder value.
+        """
         value = node.value
         if isinstance(value, bool):
             return ast.Constant(value="BOOL")
@@ -181,12 +251,32 @@ class ASTNormalizer(ast.NodeTransformer):
             return ast.Constant(value="CONST")
     
     def visit_Attribute(self, node: ast.Attribute) -> ast.Attribute:
-        """Normalize attribute access."""
+        """Normalize attribute access.
+        
+        Replaces attribute names with 'ATTR' placeholder while preserving
+        the structure of the attribute access.
+        
+        Args:
+            node: The Attribute AST node to normalize.
+            
+        Returns:
+            An Attribute node with the attribute name replaced by 'ATTR'.
+        """
         new_value = self.visit(node.value)
         return ast.Attribute(value=new_value, attr="ATTR", ctx=node.ctx)
     
     def visit_Call(self, node: ast.Call) -> ast.Call:
-        """Normalize function calls - preserve arity, normalize callee."""
+        """Normalize function calls.
+        
+        Preserves the arity (number of arguments) and normalizes the callee
+        and all arguments.
+        
+        Args:
+            node: The Call AST node to normalize.
+            
+        Returns:
+            A Call node with normalized callee and arguments.
+        """
         new_func = self.visit(node.func)
         new_args = [self.visit(arg) for arg in node.args]
         new_keywords = [
@@ -196,18 +286,46 @@ class ASTNormalizer(ast.NodeTransformer):
         return ast.Call(func=new_func, args=new_args, keywords=new_keywords)
     
     def visit_Expr(self, node: ast.Expr) -> Optional[ast.Expr]:
-        """Handle expression statements, filtering out standalone string literals (comments)."""
+        """Handle expression statements.
+        
+        Filters out standalone string literals which are typically docstrings
+        or inline comments.
+        
+        Args:
+            node: The Expr AST node to normalize.
+            
+        Returns:
+            A normalized Expr node, or None if it's a string literal.
+        """
         if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
             return None  # Remove docstrings and string comments
         new_value = self.visit(node.value)
         return ast.Expr(value=new_value)
     
     def visit_Import(self, node: ast.Import) -> ast.Import:
-        """Normalize imports."""
+        """Normalize import statements.
+        
+        Replaces all imported module names with 'MODULE' placeholder.
+        
+        Args:
+            node: The Import AST node to normalize.
+            
+        Returns:
+            An Import node with generic 'MODULE' name.
+        """
         return ast.Import(names=[ast.alias(name="MODULE", asname=None)])
     
     def visit_ImportFrom(self, node: ast.ImportFrom) -> ast.ImportFrom:
-        """Normalize from imports."""
+        """Normalize from-import statements.
+        
+        Replaces module and imported names with generic placeholders.
+        
+        Args:
+            node: The ImportFrom AST node to normalize.
+            
+        Returns:
+            An ImportFrom node with 'MODULE' and 'IMPORT' placeholders.
+        """
         return ast.ImportFrom(
             module="MODULE",
             names=[ast.alias(name="IMPORT", asname=None)],
@@ -215,7 +333,17 @@ class ASTNormalizer(ast.NodeTransformer):
         )
     
     def generic_visit(self, node: ast.AST) -> ast.AST:
-        """Default visitor that recursively visits child nodes."""
+        """Default visitor that recursively visits child nodes.
+        
+        Handles any AST node type not covered by specific visit_* methods.
+        Recursively normalizes all child nodes.
+        
+        Args:
+            node: Any AST node to process.
+            
+        Returns:
+            The node with all children recursively normalized.
+        """
         for field, old_value in ast.iter_fields(node):
             if isinstance(old_value, list):
                 new_values = []
@@ -380,7 +508,17 @@ def compute_token_shingles(node: ast.AST, shingle_size: int = 3) -> Set[int]:
 
 
 def count_function_arity(node: ast.FunctionDef) -> int:
-    """Count the number of parameters in a function."""
+    """Count the number of parameters in a function.
+    
+    Includes positional-only, regular, keyword-only, *args, and **kwargs
+    in the count.
+    
+    Args:
+        node: A FunctionDef or AsyncFunctionDef AST node.
+        
+    Returns:
+        Total number of parameters in the function signature.
+    """
     args = node.args
     count = (
         len(args.posonlyargs) +
@@ -393,7 +531,17 @@ def count_function_arity(node: ast.FunctionDef) -> int:
 
 
 def has_return_value(node: ast.FunctionDef) -> bool:
-    """Check if the function has any return statements with values."""
+    """Check if the function has any return statements with values.
+    
+    Walks the entire function body looking for return statements that
+    return a value (not bare returns).
+    
+    Args:
+        node: A FunctionDef or AsyncFunctionDef AST node.
+        
+    Returns:
+        True if the function contains at least one return with a value.
+    """
     for child in ast.walk(node):
         if isinstance(child, ast.Return) and child.value is not None:
             return True

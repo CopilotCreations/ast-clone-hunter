@@ -39,7 +39,14 @@ class SimilarityResult:
     explanation: str
     
     def __lt__(self, other: 'SimilarityResult') -> bool:
-        """Allow sorting by combined score."""
+        """Allow sorting by combined score.
+        
+        Args:
+            other: Another SimilarityResult to compare against.
+            
+        Returns:
+            True if this result's combined score is less than the other's.
+        """
         return self.combined_score < other.combined_score
 
 
@@ -53,7 +60,11 @@ class CloneCluster:
     
     @property
     def size(self) -> int:
-        """Number of functions in the cluster."""
+        """Get the number of functions in the cluster.
+        
+        Returns:
+            The count of functions in this cluster.
+        """
         return len(self.functions)
 
 

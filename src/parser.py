@@ -78,25 +78,41 @@ EXCLUDED_FILE_PATTERNS = frozenset({
 
 
 def is_excluded_dir(dirname: str) -> bool:
-    """Check if a directory should be excluded from scanning."""
+    """Check if a directory should be excluded from scanning.
+
+    Args:
+        dirname: Name of the directory to check.
+
+    Returns:
+        True if the directory should be excluded, False otherwise.
+    """
     return dirname in EXCLUDED_DIRS or dirname.startswith('.')
 
 
 def is_excluded_file(filename: str) -> bool:
-    """Check if a file should be excluded from scanning."""
+    """Check if a file should be excluded from scanning.
+
+    Args:
+        filename: Name of the file to check.
+
+    Returns:
+        True if the file should be excluded, False otherwise.
+    """
     return filename in EXCLUDED_FILE_PATTERNS
 
 
 def discover_python_files(root_path: str, include_tests: bool = False) -> Iterator[Path]:
-    """
-    Recursively discover Python files in a directory.
-    
+    """Recursively discover Python files in a directory.
+
     Args:
-        root_path: Root directory to scan
-        include_tests: Whether to include test files
-        
+        root_path: Root directory to scan.
+        include_tests: Whether to include test files. Defaults to False.
+
     Yields:
-        Path objects for each discovered Python file
+        Path objects for each discovered Python file.
+
+    Raises:
+        FileNotFoundError: If the root_path does not exist.
     """
     root = Path(root_path)
     
@@ -128,14 +144,14 @@ def discover_python_files(root_path: str, include_tests: bool = False) -> Iterat
 
 
 def parse_file(filepath: Path) -> Optional[ast.Module]:
-    """
-    Parse a Python file into an AST.
-    
+    """Parse a Python file into an AST.
+
     Args:
-        filepath: Path to the Python file
-        
+        filepath: Path to the Python file.
+
     Returns:
-        AST module node or None if parsing fails
+        AST module node, or None if parsing fails due to syntax errors
+        or other exceptions.
     """
     try:
         with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
@@ -148,16 +164,16 @@ def parse_file(filepath: Path) -> Optional[ast.Module]:
 
 
 def get_source_segment(filepath: Path, start_line: int, end_line: int) -> str:
-    """
-    Extract source code for a specific line range.
-    
+    """Extract source code for a specific line range.
+
     Args:
-        filepath: Path to the source file
-        start_line: Starting line (1-indexed)
-        end_line: Ending line (1-indexed)
-        
+        filepath: Path to the source file.
+        start_line: Starting line number (1-indexed).
+        end_line: Ending line number (1-indexed).
+
     Returns:
-        Source code string for the specified range
+        Source code string for the specified range, or an empty string
+        if extraction fails.
     """
     try:
         with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
@@ -168,14 +184,14 @@ def get_source_segment(filepath: Path, start_line: int, end_line: int) -> str:
 
 
 def get_end_line(node: ast.AST) -> int:
-    """
-    Get the end line number of an AST node.
-    
+    """Get the end line number of an AST node.
+
     Args:
-        node: AST node
-        
+        node: AST node to get the end line for.
+
     Returns:
-        End line number
+        End line number. If end_lineno is not available, walks the node
+        to find the maximum line number.
     """
     if hasattr(node, 'end_lineno') and node.end_lineno is not None:
         return node.end_lineno
@@ -191,15 +207,15 @@ def get_end_line(node: ast.AST) -> int:
 
 
 def extract_functions(tree: ast.Module, filepath: Path) -> List[FunctionInfo]:
-    """
-    Extract all functions and methods from an AST.
-    
+    """Extract all functions and methods from an AST.
+
     Args:
-        tree: AST module node
-        filepath: Path to the source file
-        
+        tree: AST module node to extract functions from.
+        filepath: Path to the source file.
+
     Returns:
-        List of FunctionInfo objects
+        List of FunctionInfo objects representing all functions and methods
+        found in the AST.
     """
     functions: List[FunctionInfo] = []
     filepath_str = str(filepath)
@@ -254,16 +270,18 @@ def parse_repository(
     min_lines: int = 3,
     include_tests: bool = False
 ) -> Tuple[List[FunctionInfo], List[str]]:
-    """
-    Parse all Python files in a repository and extract functions.
-    
+    """Parse all Python files in a repository and extract functions.
+
     Args:
-        root_path: Root directory to scan
-        min_lines: Minimum number of lines for a function to be included
-        include_tests: Whether to include test files
-        
+        root_path: Root directory to scan.
+        min_lines: Minimum number of lines for a function to be included.
+            Defaults to 3.
+        include_tests: Whether to include test files. Defaults to False.
+
     Returns:
-        Tuple of (list of FunctionInfo, list of error messages)
+        A tuple containing:
+            - List of FunctionInfo objects for all extracted functions.
+            - List of error messages for files that failed to parse.
     """
     functions: List[FunctionInfo] = []
     errors: List[str] = []

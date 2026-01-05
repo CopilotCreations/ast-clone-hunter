@@ -23,7 +23,11 @@ class TestFormatLocation:
     """Tests for location formatting."""
     
     def test_format_location(self):
-        """Test location string formatting."""
+        """Test that format_location returns a properly formatted location string.
+        
+        Verifies that the location string contains the filename and uses
+        colon separator for line numbers.
+        """
         func = create_normalized_function("x = 1", "test")
         location = format_location(func)
         
@@ -35,7 +39,11 @@ class TestFormatFunctionHeader:
     """Tests for function header formatting."""
     
     def test_format_function_header(self):
-        """Test function header formatting."""
+        """Test that format_function_header returns a properly formatted header.
+        
+        Verifies that the header includes the function name and line count
+        information.
+        """
         func = create_normalized_function("x = 1", "my_function")
         header = format_function_header(func)
         
@@ -47,12 +55,22 @@ class TestTruncatePath:
     """Tests for path truncation."""
     
     def test_short_path_unchanged(self):
-        """Test that short paths are not truncated."""
+        """Test that paths shorter than max_length are returned unchanged.
+        
+        Verifies that truncate_path does not modify paths that already fit
+        within the specified maximum length.
+        """
         path = "/short/path.py"
         assert truncate_path(path, 60) == path
     
     def test_long_path_truncated(self):
-        """Test that long paths are truncated."""
+        """Test that paths longer than max_length are properly truncated.
+        
+        Verifies that:
+        - The truncated path does not exceed max_length
+        - The truncated path starts with ellipsis
+        - The file extension is preserved
+        """
         path = "/very/long/path/to/some/deeply/nested/file.py"
         truncated = truncate_path(path, 30)
         
@@ -61,7 +79,11 @@ class TestTruncatePath:
         assert truncated.endswith(".py")
     
     def test_keeps_end_of_path(self):
-        """Test that truncation keeps the end."""
+        """Test that truncation preserves the end of the path including filename.
+        
+        Verifies that the most important part (filename) remains visible
+        after truncation.
+        """
         path = "/start/middle/end/file.py"
         truncated = truncate_path(path, 20)
         
@@ -72,7 +94,11 @@ class TestConsoleReporter:
     """Tests for console output formatting."""
     
     def test_report_scan_summary(self):
-        """Test scan summary output."""
+        """Test that scan summary includes file and function counts.
+        
+        Verifies that the summary output contains the expected header
+        and displays the correct file and function counts.
+        """
         reporter = ConsoleReporter()
         summary = reporter.report_scan_summary(10, 50, [])
         
@@ -81,7 +107,10 @@ class TestConsoleReporter:
         assert "50" in summary
     
     def test_report_scan_summary_with_errors(self):
-        """Test scan summary with errors."""
+        """Test that scan summary includes error count when errors are present.
+        
+        Verifies that parsing errors are counted and displayed in verbose mode.
+        """
         reporter = ConsoleReporter(verbose=True)
         errors = ["Error 1", "Error 2"]
         summary = reporter.report_scan_summary(10, 50, errors)
@@ -89,14 +118,21 @@ class TestConsoleReporter:
         assert "2" in summary  # Error count
     
     def test_report_no_clones(self):
-        """Test output when no clones detected."""
+        """Test that appropriate message is shown when no clones are detected.
+        
+        Verifies that an empty result list produces a user-friendly message.
+        """
         reporter = ConsoleReporter()
         output = reporter.report_similarity_pairs([])
         
         assert "No semantic clones" in output
     
     def test_report_similarity_pairs(self):
-        """Test similarity pairs output."""
+        """Test that similarity pairs are properly formatted in output.
+        
+        Verifies that the output includes the header and displays similarity
+        scores as percentages.
+        """
         func1 = create_normalized_function("x = 1\nreturn x", "func1")
         func2 = create_normalized_function("y = 2\nreturn y", "func2")
         
@@ -120,7 +156,11 @@ class TestConsoleReporter:
         assert "90.00%" in output or "90%" in output or "0.90" in output
     
     def test_report_similarity_pairs_verbose(self):
-        """Test verbose similarity pairs output."""
+        """Test that verbose mode includes detailed similarity breakdowns.
+        
+        Verifies that individual similarity metrics (Jaccard, Cosine, etc.)
+        are displayed when verbose mode is enabled.
+        """
         func1 = create_normalized_function("x = 1", "func1")
         func2 = create_normalized_function("y = 2", "func2")
         
@@ -144,7 +184,11 @@ class TestConsoleReporter:
         assert "Cosine" in output
     
     def test_report_clusters(self):
-        """Test cluster output."""
+        """Test that clone clusters are properly formatted in output.
+        
+        Verifies that the output includes the cluster header and displays
+        the number of functions in each cluster.
+        """
         func1 = create_normalized_function("x = 1", "func1")
         func2 = create_normalized_function("y = 2", "func2")
         
@@ -161,14 +205,21 @@ class TestConsoleReporter:
         assert "2 functions" in output
     
     def test_report_no_clusters(self):
-        """Test output when no clusters."""
+        """Test that appropriate message is shown when no clusters exist.
+        
+        Verifies that an empty cluster list produces a user-friendly message.
+        """
         reporter = ConsoleReporter()
         output = reporter.report_clusters([])
         
         assert "No clone clusters" in output
     
     def test_report_summary(self):
-        """Test summary output."""
+        """Test that summary output includes total clone pair count.
+        
+        Verifies that the summary section is present and displays the
+        correct count of detected clone pairs.
+        """
         func1 = create_normalized_function("x = 1", "func1")
         func2 = create_normalized_function("y = 2", "func2")
         
@@ -195,14 +246,21 @@ class TestConsoleReporter:
         assert "1" in output  # Total pairs
     
     def test_report_summary_no_results(self):
-        """Test summary with no results."""
+        """Test that summary shows appropriate message when no clones found.
+        
+        Verifies that empty results produce a user-friendly summary message.
+        """
         reporter = ConsoleReporter()
         output = reporter.report_summary([], [])
         
         assert "No semantic clones" in output
     
     def test_limit_results(self):
-        """Test limiting displayed results."""
+        """Test that result limiting works and shows remaining count.
+        
+        Verifies that when a limit is applied, only that many results are
+        shown and a message indicates how many more exist.
+        """
         func = create_normalized_function("x = 1", "func")
         
         results = []
@@ -231,7 +289,11 @@ class TestJSONReporter:
     """Tests for JSON output."""
     
     def test_generate_json_report(self):
-        """Test JSON report generation."""
+        """Test that JSON report contains all required sections.
+        
+        Verifies that the generated JSON output is valid and includes
+        scan_info, summary, clone_pairs, and clusters sections.
+        """
         func1 = create_normalized_function("x = 1\nreturn x", "func1")
         func2 = create_normalized_function("y = 2\nreturn y", "func2")
         
@@ -269,7 +331,11 @@ class TestJSONReporter:
         assert "clusters" in data
     
     def test_json_has_all_scores(self):
-        """Test that JSON includes all similarity scores."""
+        """Test that JSON output includes all individual similarity scores.
+        
+        Verifies that the scores object contains combined, jaccard, cosine,
+        control_flow, and shingle similarity values.
+        """
         func1 = create_normalized_function("x = 1", "func1")
         func2 = create_normalized_function("y = 2", "func2")
         
@@ -295,7 +361,11 @@ class TestJSONReporter:
         assert "shingle" in scores
     
     def test_json_function_info(self):
-        """Test that JSON includes function info."""
+        """Test that _function_to_dict returns complete function metadata.
+        
+        Verifies that the dictionary includes name, filepath, start_line,
+        and complexity fields.
+        """
         func = create_normalized_function("x = 1", "my_func")
         
         reporter = JSONReporter()
@@ -311,7 +381,11 @@ class TestGenerateReport:
     """Tests for the main report generation function."""
     
     def test_generate_console_report(self):
-        """Test generating console report."""
+        """Test that generate_report produces console output by default.
+        
+        Verifies that when json_output is False, the report includes
+        the SCAN SUMMARY header in human-readable format.
+        """
         scan_info = {"file_count": 5, "function_count": 20, "errors": []}
         
         report = generate_report(
@@ -324,7 +398,11 @@ class TestGenerateReport:
         assert "SCAN SUMMARY" in report
     
     def test_generate_json_report(self):
-        """Test generating JSON report."""
+        """Test that generate_report produces valid JSON when requested.
+        
+        Verifies that when json_output is True, the output is valid JSON
+        containing the expected structure.
+        """
         scan_info = {"file_count": 5, "function_count": 20}
         
         report = generate_report(
@@ -339,7 +417,11 @@ class TestGenerateReport:
         assert "scan_info" in data
     
     def test_generate_summary_report(self):
-        """Test generating summary-only report."""
+        """Test that generate_report respects summary_only flag.
+        
+        Verifies that when summary_only is True, only the summary section
+        is included in the output.
+        """
         scan_info = {"file_count": 5, "function_count": 20, "errors": []}
         
         report = generate_report(
@@ -352,7 +434,11 @@ class TestGenerateReport:
         assert "SUMMARY" in report
     
     def test_generate_verbose_report(self):
-        """Test generating verbose report."""
+        """Test that generate_report includes detailed metrics in verbose mode.
+        
+        Verifies that when verbose is True, individual similarity metrics
+        like Jaccard are displayed in the output.
+        """
         func1 = create_normalized_function("x = 1", "func1")
         func2 = create_normalized_function("y = 2", "func2")
         func1.filepath = "file1.py"

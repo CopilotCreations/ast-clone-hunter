@@ -17,17 +17,40 @@ from .similarity import CloneCluster, SimilarityResult
 
 
 def format_location(func: NormalizedFunction) -> str:
-    """Format a function's location for display."""
+    """Format a function's location for display.
+
+    Args:
+        func: The normalized function to format location for.
+
+    Returns:
+        A string in the format "filepath:start_line-end_line".
+    """
     return f"{func.filepath}:{func.start_line}-{func.end_line}"
 
 
 def format_function_header(func: NormalizedFunction) -> str:
-    """Format a function's header for display."""
+    """Format a function's header for display.
+
+    Args:
+        func: The normalized function to format header for.
+
+    Returns:
+        A string containing the qualified name and line count.
+    """
     return f"{func.qualified_name} ({func.line_count} lines)"
 
 
 def truncate_path(path: str, max_length: int = 60) -> str:
-    """Truncate a file path for display, keeping the end."""
+    """Truncate a file path for display, keeping the end.
+
+    Args:
+        path: The file path to truncate.
+        max_length: Maximum length of the returned string. Defaults to 60.
+
+    Returns:
+        The original path if within max_length, otherwise a truncated
+        version with "..." prefix preserving the end of the path.
+    """
     if len(path) <= max_length:
         return path
     return "..." + path[-(max_length - 3):]
@@ -37,21 +60,50 @@ class ConsoleReporter:
     """Formats and outputs results to the console."""
     
     def __init__(self, verbose: bool = False, color: bool = True):
+        """Initialize the console reporter.
+
+        Args:
+            verbose: If True, show detailed metrics in output. Defaults to False.
+            color: If True, enable color output. Defaults to True.
+        """
         self.verbose = verbose
         self.color = color
     
     def _header(self, text: str) -> str:
-        """Format a section header."""
+        """Format a section header.
+
+        Args:
+            text: The header text to format.
+
+        Returns:
+            A formatted header string with decorative lines.
+        """
         line = "=" * 70
         return f"\n{line}\n{text}\n{line}\n"
     
     def _subheader(self, text: str) -> str:
-        """Format a subsection header."""
+        """Format a subsection header.
+
+        Args:
+            text: The subheader text to format.
+
+        Returns:
+            A formatted subheader string with dashes.
+        """
         return f"\n--- {text} ---\n"
     
     def report_scan_summary(self, file_count: int, function_count: int,
                             errors: List[str]) -> str:
-        """Generate scan summary output."""
+        """Generate scan summary output.
+
+        Args:
+            file_count: Number of files scanned.
+            function_count: Number of functions found.
+            errors: List of parse error messages.
+
+        Returns:
+            A formatted string summarizing the scan results.
+        """
         lines = [self._header("SCAN SUMMARY")]
         lines.append(f"  Files scanned:     {file_count}")
         lines.append(f"  Functions found:   {function_count}")
@@ -66,7 +118,15 @@ class ConsoleReporter:
     
     def report_similarity_pairs(self, results: List[SimilarityResult],
                                  limit: Optional[int] = None) -> str:
-        """Generate similarity pairs output."""
+        """Generate similarity pairs output.
+
+        Args:
+            results: List of similarity results to display.
+            limit: Maximum number of pairs to display. Defaults to None (all).
+
+        Returns:
+            A formatted string listing clone pairs with similarity scores.
+        """
         if not results:
             return "\nNo semantic clones detected.\n"
         
@@ -96,7 +156,15 @@ class ConsoleReporter:
     
     def report_clusters(self, clusters: List[CloneCluster],
                         limit: Optional[int] = None) -> str:
-        """Generate cluster summary output."""
+        """Generate cluster summary output.
+
+        Args:
+            clusters: List of clone clusters to display.
+            limit: Maximum number of clusters to display. Defaults to None (all).
+
+        Returns:
+            A formatted string listing clone clusters with their functions.
+        """
         if not clusters:
             return "\nNo clone clusters detected.\n"
         
@@ -119,7 +187,15 @@ class ConsoleReporter:
     
     def report_summary(self, results: List[SimilarityResult],
                        clusters: List[CloneCluster]) -> str:
-        """Generate a brief summary output."""
+        """Generate a brief summary output.
+
+        Args:
+            results: List of similarity results for statistics.
+            clusters: List of clone clusters for statistics.
+
+        Returns:
+            A formatted string with summary statistics and top clone pairs.
+        """
         lines = [self._header("SUMMARY")]
         
         if not results:
@@ -153,7 +229,14 @@ class JSONReporter:
     """Generates JSON output for machine processing."""
     
     def _function_to_dict(self, func: NormalizedFunction) -> Dict[str, Any]:
-        """Convert a NormalizedFunction to a JSON-serializable dict."""
+        """Convert a NormalizedFunction to a JSON-serializable dict.
+
+        Args:
+            func: The normalized function to convert.
+
+        Returns:
+            A dictionary containing function metadata suitable for JSON output.
+        """
         return {
             "name": func.original_name,
             "qualified_name": func.qualified_name,
@@ -170,7 +253,14 @@ class JSONReporter:
         }
     
     def _similarity_to_dict(self, result: SimilarityResult) -> Dict[str, Any]:
-        """Convert a SimilarityResult to a JSON-serializable dict."""
+        """Convert a SimilarityResult to a JSON-serializable dict.
+
+        Args:
+            result: The similarity result to convert.
+
+        Returns:
+            A dictionary containing similarity data suitable for JSON output.
+        """
         return {
             "function1": self._function_to_dict(result.func1),
             "function2": self._function_to_dict(result.func2),
@@ -185,7 +275,14 @@ class JSONReporter:
         }
     
     def _cluster_to_dict(self, cluster: CloneCluster) -> Dict[str, Any]:
-        """Convert a CloneCluster to a JSON-serializable dict."""
+        """Convert a CloneCluster to a JSON-serializable dict.
+
+        Args:
+            cluster: The clone cluster to convert.
+
+        Returns:
+            A dictionary containing cluster data suitable for JSON output.
+        """
         return {
             "size": cluster.size,
             "avg_similarity": cluster.avg_similarity,
